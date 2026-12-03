@@ -15,8 +15,15 @@ import { upstreamJsonFailure } from "@/app/api/upstream-failure";
 
 // One parser, one truth: the UI pages get the same server-parsed events as the
 // ICS feed (parseBocconiSchedule), replacing the browser DOMParser twin.
-// Five-minute freshness matches the app's availability promise.
-const UPSTREAM_REVALIDATE_SECONDS = 300;
+//
+// The CDN is the only cache: upstream fetches skip Next's fetch cache, which
+// in a dynamic route would hand back copies of any age. Bocconi adds study
+// sessions and room changes a day or less ahead, so copies stay short-lived:
+// fresh for five minutes, then served for one more while refreshing. If
+// Bocconi is down, the CDN serves the last good copy for up to a day instead
+// of the 502.
+const CACHE_CONTROL =
+  "public, s-maxage=300, stale-while-revalidate=60, stale-if-error=86400";
 
 // The unfiltered campus query returns the full table and is markedly slower
 // upstream than a room-scoped one.
@@ -80,7 +87,6 @@ export async function GET(request: NextRequest) {
       room: room || undefined,
       // Scope the scrape upstream: an empty query fetches the whole campus.
       query: room ? undefined : selectedClass?.code ?? professorSearchQuery(prof),
-      revalidateSeconds: UPSTREAM_REVALIDATE_SECONDS,
       timeoutMs: day ? DAY_MODE_TIMEOUT_MS : classId ? DAY_MODE_TIMEOUT_MS : undefined,
     });
 
@@ -103,11 +109,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       { events: matched.map(toClientEvent) },
-      {
-        headers: {
-          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
-        },
-      },
+      { headers: { "Cache-Control": CACHE_CONTROL } },
     );
   } catch (error) {
     console.error("events route: upstream failure:", error);

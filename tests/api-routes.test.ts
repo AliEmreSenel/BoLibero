@@ -96,6 +96,24 @@ describe("GET /api/events", () => {
     expect(events[0].teachers).toEqual([name, "MILANI S."]);
   });
 
+  it("bypasses Next's fetch cache so the CDN is the only cache", async () => {
+    const fetchMock = vi.fn<(input: URL, init?: RequestInit) => Promise<Response>>(
+      async () => htmlResponse()
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await eventsGET(
+      new NextRequest("http://localhost/api/events?day=2026-10-01")
+    );
+
+    expect(response.status).toBe(200);
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ cache: "no-store" });
+    expect(fetchMock.mock.calls[0][1]).not.toHaveProperty("next");
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, s-maxage=300, stale-while-revalidate=60, stale-if-error=86400"
+    );
+  });
+
   it("treats a zero-event day-mode scrape as a failure with no-store", async () => {
     vi.stubGlobal(
       "fetch",
@@ -142,12 +160,20 @@ describe("GET /api/classes", () => {
   });
 
   it("caches the catalog when all shards succeed", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => htmlResponse()));
+    const fetchMock = vi.fn<(input: URL, init?: RequestInit) => Promise<Response>>(
+      async () => htmlResponse()
+    );
+    vi.stubGlobal("fetch", fetchMock);
 
     const response = await classesGET();
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=21600");
+    // ISR regeneration refetches stale shards, so they may use the fetch cache.
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init).toMatchObject({ next: { revalidate: 21600 } });
+      expect(init).not.toHaveProperty("cache");
+    }
     const body = await response.json();
     expect(body.classes.map((item: { id: string }) => item.id)).toEqual([
       "20127::Cl.12",
@@ -185,12 +211,20 @@ describe("GET /api/calendar.ics", () => {
   });
 
   it("caches the feed when every class fetch succeeds", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => htmlResponse()));
+    const fetchMock = vi.fn<(input: URL, init?: RequestInit) => Promise<Response>>(
+      async () => htmlResponse()
+    );
+    vi.stubGlobal("fetch", fetchMock);
 
     const response = await icsGET(new NextRequest(url));
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=21600");
+    // Only the CDN caches the feed; Next's fetch cache would stack under it.
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init).toMatchObject({ cache: "no-store" });
+      expect(init).not.toHaveProperty("next");
+    }
     const body = await response.text();
     expect(body).toContain("BEGIN:VCALENDAR");
     expect(body.match(/BEGIN:VEVENT/g)).toHaveLength(3);
