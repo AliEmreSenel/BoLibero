@@ -182,9 +182,11 @@ export async function GET(request: NextRequest) {
     new Set(selectedClasses.map((item) => item.code))
   );
 
-  // Align the 6-month history / 12-month future window to calendar months.
-  // This gives every request made during the same month identical upstream
-  // cache keys instead of creating a new cache entry every day.
+  // Align the 6-month history / 12-month future window to calendar months, so
+  // the feed's range moves once a month instead of every day. Upstream
+  // fetches skip Next's fetch cache: in this dynamic route it would return
+  // stale copies under the CDN's own stale-while-revalidate, so subscribers
+  // would see a schedule change only after two refreshes.
   const now = new Date();
   const startDate = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6, 1)

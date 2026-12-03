@@ -39,8 +39,12 @@ export async function GET() {
     }
     // One flaky shard must not discard the good ones: collect what succeeded
     // and only fail the whole request when every shard failed.
+    // This route is ISR, whose regeneration refetches stale shards before
+    // building, so the fetch cache does not add to the route's 6h staleness.
     const settled = await Promise.allSettled(
-      ranges.map((range) => fetchBocconiEvents(range))
+      ranges.map((range) =>
+        fetchBocconiEvents({ ...range, revalidateSeconds: SUBSCRIPTION_REVALIDATE_SECONDS })
+      )
     );
     const failures = settled.filter((result) => result.status === "rejected").length;
     // A truncated catalog from surviving shards would publish a campus-wide

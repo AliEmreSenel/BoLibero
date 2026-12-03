@@ -8,8 +8,9 @@ const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 const WEEK_ANCHOR_MS = Date.UTC(2024, 0, 1);
 
-// Cache the parsed names, not just the upstream HTML: otherwise every page
-// validation reparses thirteen weekly tables, even when fetch hits its cache.
+// Cache the parsed names: this is the only cache, since Next never caches
+// fetches made inside unstable_cache. Without it every page validation would
+// refetch and reparse thirteen weekly tables.
 const getCachedProfessorNames = unstable_cache(
   async (start: number): Promise<string[]> => {
     const end = start + PROFESSOR_WINDOW_DAYS * DAY_MS;

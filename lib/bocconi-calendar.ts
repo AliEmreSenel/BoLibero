@@ -300,6 +300,13 @@ export async function fetchBocconiEvents(options: {
   query?: string;
   room?: string;
   type?: string;
+  /**
+   * Keep the upstream HTML in Next's fetch cache for this long. Only ISR
+   * routes should set this: their regeneration refetches stale entries first.
+   * In a dynamic route Next returns a stale entry of any age and refreshes it
+   * only in the background, so it would stack on the route's CDN cache and
+   * serve data hours old. Omitted, every call goes to Bocconi.
+   */
   revalidateSeconds?: number;
   timeoutMs?: number;
 }): Promise<BocconiEvent[]> {
@@ -311,9 +318,9 @@ export async function fetchBocconiEvents(options: {
       "User-Agent": "BoLibero calendar subscription service",
     },
     signal: AbortSignal.timeout(options.timeoutMs ?? UPSTREAM_TIMEOUT_MS),
-    next: {
-      revalidate: options.revalidateSeconds ?? SUBSCRIPTION_REVALIDATE_SECONDS,
-    },
+    ...(options.revalidateSeconds === undefined
+      ? { cache: "no-store" as const }
+      : { next: { revalidate: options.revalidateSeconds } }),
   });
 
   if (!response.ok) {
