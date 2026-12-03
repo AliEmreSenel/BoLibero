@@ -1,19 +1,11 @@
-const normalizeSearch = (value: string) =>
-  value
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ");
+import { matchesTerms, searchQuerySuffix, searchTerms } from "./search";
 
 /** Match partial names, in any order, including names with initials. */
 export function filterProfessors(professors: string[], query: string): string[] {
-  const terms = normalizeSearch(query).split(/\s+/).filter(Boolean);
+  const terms = searchTerms(query);
   if (terms.length === 0) return professors;
 
-  return professors.filter((name) => {
-    const searchable = normalizeSearch(name).replace(/\s+/g, "");
-    return terms.every((term) => searchable.includes(term));
-  });
+  return professors.filter((name) => matchesTerms(name, terms));
 }
 
 export function professorInitials(name: string): string {
@@ -25,14 +17,10 @@ export function professorInitials(name: string): string {
     .join("");
 }
 
-function querySuffix(query: string): string {
-  return query ? `?${new URLSearchParams({ q: query })}` : "";
-}
-
 export function professorsHref(query: string): string {
-  return `/professors${querySuffix(query)}`;
+  return `/professors${searchQuerySuffix(query)}`;
 }
 
 export function professorHref(name: string, query: string): string {
-  return `/professor/${encodeURIComponent(name)}${querySuffix(query)}`;
+  return `/professor/${encodeURIComponent(name)}${searchQuerySuffix(query)}`;
 }

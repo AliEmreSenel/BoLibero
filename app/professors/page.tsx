@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProfessorsIndex } from "./ProfessorsIndex";
 import ProfessorsLoading from "./loading";
-import { fetchProfessorNames } from "@/lib/professors";
+import { fetchProfessorNames } from "@/lib/timetable-index";
 
 export const revalidate = 86_400;
 

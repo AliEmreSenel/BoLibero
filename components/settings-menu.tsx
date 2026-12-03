@@ -35,7 +35,7 @@ export function SettingsMenu({
         <Button
           variant="ghost"
           size="sm"
-          className="h-11 w-11 shrink-0 p-0 sm:h-10 sm:w-10 sm:border sm:border-border sm:bg-card"
+          className="h-11 w-9 shrink-0 p-0 min-[400px]:w-11 sm:h-10 sm:w-10 sm:border sm:border-border sm:bg-card"
         >
           <Settings className="h-[18px] w-[18px]" />
           <span className="sr-only">{t.settings}</span>

@@ -16,8 +16,9 @@ BoLibero reads the public Bocconi timetable ([didattica.unibocconi.it](https://d
   - favorites
   - building, search, and a free-from/to time range
 - **Time slider:** see which rooms are free at any time of the day, not just now.
-- **Room and professor pages:** a month calendar and a day view of classes and free gaps.
+- **Room, professor and class pages:** a month calendar and a day view of classes and free gaps.
 - **Professor search:** find published names regardless of accents, punctuation or word order, then open their class schedule. Search links keep your query when you return from a schedule. Results cover the 91-day timetable window starting this week.
+- **Class search:** find a class by course name, code, class number ("cl 14") or professor, then open its lessons and the course's exams, with links to the course's other classes. Add a class to your calendar bundle from its page. Same 91-day window as professor search.
 - **Class calendar:** pick your classes and subscribe to a calendar feed (`.ics`) that stays up to date in Google, Apple or Outlook Calendar. Each class's exams are included.
 - **My Schedule:** your next 7 days, with room-change alerts and optional class reminders.
 - **Exams tracker:** your own exams and deadlines, exportable to your calendar.
@@ -52,6 +53,7 @@ CI runs typecheck, lint, tests and build on every pull request.
   - `classes`: the class catalog
   - `calendar.ics`: subscription feeds
 - `lib/bocconi-calendar.ts` holds the HTML scraper and the class/exam matching.
+- `lib/timetable-index.ts` builds the professor and class search index from one weekly scrape.
 - `lib/constants.ts` lists the tracked buildings and rooms. `lib/building-hours.ts` has the approximate opening hours and closures.
 - `lib/free-slots.ts` and `lib/availability.ts` turn events into free windows and a room's status. 15-minute breaks between classes don't count as free time.
 - Next.js (App Router), React, Tailwind CSS. Deployed on Vercel.

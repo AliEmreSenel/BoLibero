@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import ProfessorCalendar from "./ProfessorCalendar";
 import ProfessorLoading from "./loading";
 import { SITE_URL } from "@/lib/site";
-import { fetchProfessorNames } from "@/lib/professors";
+import { fetchProfessorNames } from "@/lib/timetable-index";
 
 // The page body is a static client shell (schedule data is fetched in the
 // browser), so shell renders are hourly-cached.

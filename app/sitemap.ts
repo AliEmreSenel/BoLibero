@@ -45,6 +45,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
             priority: 0.8,
         },
         {
+            url: `${BASE_URL}/classes`,
+            lastModified: now,
+            changeFrequency: 'daily',
+            priority: 0.8,
+        },
+        {
             url: `${BASE_URL}/privacy-policy`,
             lastModified: now,
             changeFrequency: 'yearly',

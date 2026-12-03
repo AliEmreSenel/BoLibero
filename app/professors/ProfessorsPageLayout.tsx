@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { PageLayout } from "@/components/page-layout";
-import { PROFESSOR_WINDOW_DAYS } from "@/lib/constants";
+import { TIMETABLE_WINDOW_DAYS } from "@/lib/constants";
 import { fill, type Language, useTranslation } from "@/lib/i18n";
 
 export function ProfessorsPageLayout({
@@ -25,7 +25,7 @@ export function ProfessorsPageLayout({
         </div>
         {children}
         <p className="mt-5 text-[13px] text-muted-foreground">
-          {fill(t.professorsCoverage, { days: PROFESSOR_WINDOW_DAYS })}
+          {fill(t.professorsCoverage, { days: TIMETABLE_WINDOW_DAYS })}
         </p>
       </div>
     </PageLayout>

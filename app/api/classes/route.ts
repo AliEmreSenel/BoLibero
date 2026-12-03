@@ -2,14 +2,10 @@ import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { upstreamJsonFailure } from "@/app/api/upstream-failure";
 import {
-  eventTitle,
+  buildClassCatalog,
   fetchBocconiEvents,
-  makeClassId,
   SUBSCRIPTION_REVALIDATE_SECONDS,
   SUBSCRIPTION_STALE_SECONDS,
-  summarizeClass,
-  type BocconiEvent,
-  type ClassOption,
 } from "@/lib/bocconi-calendar";
 
 export const revalidate = 21600;
@@ -57,33 +53,7 @@ export async function GET() {
     const events = settled.flatMap(
       (result) => (result.status === "fulfilled" ? result.value : [])
     );
-    const classes = new Map<string, ClassOption>();
-    const eventsByClass = new Map<string, BocconiEvent[]>();
-
-    for (const event of events) {
-      if (!event.code || !event.className) continue;
-      const id = makeClassId(event.code, event.className);
-      if (!classes.has(id)) {
-        classes.set(id, {
-          id,
-          code: event.code,
-          section: event.className,
-          title: eventTitle(event),
-        });
-        eventsByClass.set(id, []);
-      }
-      eventsByClass.get(id)!.push(event);
-    }
-
-    for (const [id, option] of classes) {
-      Object.assign(option, summarizeClass(eventsByClass.get(id) ?? []));
-    }
-
-    const result = Array.from(classes.values()).sort(
-      (a, b) =>
-        a.code.localeCompare(b.code, undefined, { numeric: true }) ||
-        a.section.localeCompare(b.section, undefined, { numeric: true })
-    );
+    const result = buildClassCatalog(events);
 
     // An empty catalog over a 42-day window means the scrape broke, not that
     // the semester is empty. Fail loudly (no CDN write) so the CDN keeps
