@@ -17,8 +17,8 @@ import { MAX_CLASSES } from "@/lib/constants";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { fill, useTranslation } from "@/lib/i18n";
-import { format } from "date-fns";
 import { it, enUS } from "date-fns/locale";
+import { formatClassSummary } from "@/lib/class-search";
 import { cn } from "@/lib/utils";
 import {
   SAVED_CLASSES_KEY,
@@ -27,15 +27,7 @@ import {
   safeSetItem,
   useLanguage,
 } from "@/lib/settings";
-
-interface ClassOption {
-  id: string;
-  code: string;
-  section: string;
-  title: string;
-  teachers?: string[];
-  meetings?: Array<{ day: number; start: string }>;
-}
+import type { ClassOption } from "@/lib/class-id";
 
 export default function CalendarBuilder() {
   const [language, setLanguage] = useLanguage();
@@ -161,25 +153,7 @@ export default function CalendarBuilder() {
 
   const subscribeBand = "flex min-h-12 items-center justify-between gap-2 px-4 font-bold";
   const locale = language === "it" ? it : enUS;
-  // 1 Jan 2024 is a Monday; day is 0 = Sunday … 6 = Saturday.
-  const weekday = (day: number) =>
-    format(new Date(2024, 0, 1 + ((day + 6) % 7)), "EEE", { locale });
-  const classSummary = (item: ClassOption) =>
-    [
-      (item.teachers ?? []).join(", "),
-      // Back-to-back double sessions share a day: "Mon 16:30/18:15, Thu 13:00".
-      (item.meetings ?? [])
-        .reduce<Array<{ day: number; starts: string[] }>>((days, meeting) => {
-          const last = days[days.length - 1];
-          if (last && last.day === meeting.day) last.starts.push(meeting.start);
-          else days.push({ day: meeting.day, starts: [meeting.start] });
-          return days;
-        }, [])
-        .map(({ day, starts }) => `${weekday(day)} ${starts.join("/")}`)
-        .join(", "),
-    ]
-      .filter(Boolean)
-      .join(" · ");
+  const classSummary = (item: ClassOption) => formatClassSummary(item, locale);
 
   const bundleContent = (
     <>
