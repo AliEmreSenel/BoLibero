@@ -1,4 +1,7 @@
 import { normalizeTime } from "./time";
+import { makeClassId, type ClassMeeting, type ClassOption } from "./class-id";
+
+export { makeClassId, parseClassId, type ClassMeeting, type ClassOption } from "./class-id";
 
 export interface BocconiRoom {
   roomName: string;
@@ -17,23 +20,6 @@ export interface BocconiEvent {
   rooms: BocconiRoom[];
   teacherRaw: string;
   roomRaw: string;
-}
-
-export interface ClassMeeting {
-  // 0 = Sunday … 6 = Saturday, as Date.getUTCDay().
-  day: number;
-  start: string;
-}
-
-export interface ClassOption {
-  id: string;
-  code: string;
-  section: string;
-  title: string;
-  // Who teaches it and when it usually meets, summarized from the catalog
-  // window. Optional: share links and saved bundles only carry the id fields.
-  teachers?: string[];
-  meetings?: ClassMeeting[];
 }
 
 const MAX_SUMMARY_TEACHERS = 3;
@@ -194,22 +180,6 @@ export const eventMatchesClass = (
   (event.className.trim() === selected.section ||
     (!event.className.trim() && isExamEvent(event)));
 
-export const makeClassId = (code: string, section: string) =>
-  `${code.trim()}::${section.trim()}`;
-
-export const parseClassId = (id: string): ClassOption | null => {
-  if (id.length > 100) return null;
-  const separator = id.indexOf("::");
-  if (separator < 1) return null;
-
-  const code = id.slice(0, separator).trim();
-  const section = id.slice(separator + 2).trim();
-  if (!/^[a-z0-9._/-]{1,40}$/i.test(code)) return null;
-  if (section && !/^(?:Cl\.|Classe)\s*[a-z0-9]+$/i.test(section)) return null;
-
-  return { id: makeClassId(code, section), code, section, title: "" };
-};
-
 export function parseBocconiSchedule(html: string): BocconiEvent[] {
   const events: BocconiEvent[] = [];
   const rows = html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi);
@@ -332,3 +302,33 @@ export async function fetchBocconiEvents(options: {
 
 export const eventTitle = (event: Pick<BocconiEvent, "description">) =>
   event.description.split("\n")[0]?.trim() || "Bocconi class";
+
+/**
+ * One catalog entry per class section in the events, with its usual teachers
+ * and meeting times. Exams carry no section, so they add no entries.
+ */
+export function buildClassCatalog(events: BocconiEvent[]): ClassOption[] {
+  const classes = new Map<string, { option: ClassOption; events: BocconiEvent[] }>();
+  for (const event of events) {
+    if (!event.code || !event.className) continue;
+    const id = makeClassId(event.code, event.className);
+    let entry = classes.get(id);
+    if (!entry) {
+      entry = {
+        option: { id, code: event.code, section: event.className, title: eventTitle(event) },
+        events: [],
+      };
+      classes.set(id, entry);
+    }
+    entry.events.push(event);
+  }
+
+  return Array.from(classes.values(), ({ option, events: classEvents }) => ({
+    ...option,
+    ...summarizeClass(classEvents),
+  })).sort(
+    (a, b) =>
+      a.code.localeCompare(b.code, undefined, { numeric: true }) ||
+      a.section.localeCompare(b.section, undefined, { numeric: true })
+  );
+}
