@@ -14,19 +14,40 @@ export interface BuildingHoursConfig {
     [buildingKey: string]: BuildingHours;
 }
 
-// Italian national holidays: the whole campus is closed.
+// Italian national holidays plus Milan's patron saint (Sant'Ambrogio, 7 Dec):
+// the whole campus is closed. 4 October (St Francis) is a national holiday
+// again from 2026.
 const NATIONAL_CLOSURES: { [date: string]: null } = {
+    // 2026
     "2026-01-01": null,
+    "2026-01-06": null, // Epiphany
     "2026-04-05": null, // Easter
     "2026-04-06": null, // Easter Monday
     "2026-04-25": null, // Liberation Day
     "2026-05-01": null, // Labour Day
     "2026-06-02": null, // Republic Day
     "2026-08-15": null, // Assumption
+    "2026-10-04": null, // St Francis
     "2026-11-01": null, // All Saints
+    "2026-12-07": null, // Sant'Ambrogio
     "2026-12-08": null, // Immaculate Conception
     "2026-12-25": null,
     "2026-12-26": null,
+    // 2027
+    "2027-01-01": null,
+    "2027-01-06": null, // Epiphany
+    "2027-03-28": null, // Easter
+    "2027-03-29": null, // Easter Monday
+    "2027-04-25": null, // Liberation Day
+    "2027-05-01": null, // Labour Day
+    "2027-06-02": null, // Republic Day
+    "2027-08-15": null, // Assumption
+    "2027-10-04": null, // St Francis
+    "2027-11-01": null, // All Saints
+    "2027-12-07": null, // Sant'Ambrogio
+    "2027-12-08": null, // Immaculate Conception
+    "2027-12-25": null,
+    "2027-12-26": null,
 };
 
 // Inclusive closed-day range, so the winter break list is one line per building.
@@ -38,11 +59,13 @@ const closedRange = (start: string, end: string): { [date: string]: null } => {
     return days;
 };
 
+// Winter breaks. 2026-27 follows Bocconi's 2026/27 academic calendar
+// (Christmas break 24 Dec 2026 - 6 Jan 2027; exams resume 7 Jan).
 const sharedClosures = {
     ...NATIONAL_CLOSURES,
-    ...closedRange("2025-12-24", "2026-01-04"),
     "2025-12-08": null,
-    "2026-01-06": null,
+    ...closedRange("2025-12-24", "2026-01-04"),
+    ...closedRange("2026-12-24", "2027-01-06"),
 };
 
 // Default building hours configuration
@@ -56,7 +79,12 @@ export const BUILDING_HOURS: BuildingHoursConfig = {
     "Sraffa 13": {
         normal: { start: "08:30", end: "20:00" },
         saturday: { start: "08:30", end: "13:00" },
-        holidays: { ...sharedClosures, ...closedRange("2025-12-22", "2025-12-23"), "2026-01-05": null },
+        holidays: {
+            ...sharedClosures,
+            ...closedRange("2025-12-22", "2025-12-23"),
+            "2026-01-05": null,
+            ...closedRange("2026-12-22", "2026-12-23"),
+        },
         specialDates: {},
     },
     Roentgen: {
