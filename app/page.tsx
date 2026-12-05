@@ -97,6 +97,7 @@ interface RoomView {
 
 export default function BSpace() {
   const [scheduleData, setScheduleData] = useState<ScheduleData>({});
+  const [upstreamEventCount, setUpstreamEventCount] = useState<number | null>(null);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedDate, setSelectedDate] = useState(getTodayDateValue);
@@ -200,6 +201,7 @@ export default function BSpace() {
         const data = await fetcher.fetchScheduleForDate(selectedDateObj);
         if (!cancelled) {
           setScheduleData(data);
+          setUpstreamEventCount(fetcher.getUpstreamEventCount(selectedDateObj));
           hasLoadedOnceRef.current = true;
         }
       } catch (error) {
@@ -381,12 +383,10 @@ export default function BSpace() {
   // A scrape that returns zero events campus-wide means "no data", not "all
   // rooms free". Rendering the full grid in that case shows every room with a
   // full-day free slot, which sends students to rooms they cannot verify.
-  const campusEventCount = Object.values(scheduleData).reduce(
-    (sum, rooms) =>
-      sum + Object.values(rooms).reduce((s, evs) => s + evs.length, 0),
-    0
-  );
-  const showNoDataState = !error && campusEventCount === 0;
+  // Count the raw upstream events, not those placed in tracked rooms: on
+  // weekends and holidays Bocconi often lists only events elsewhere on campus,
+  // and then the tracked rooms really are free.
+  const showNoDataState = !error && upstreamEventCount === 0;
 
   const handleStudyRoomsChange = async (enabled: boolean) => {
     setShowOnlyStudyRooms(enabled);
