@@ -181,3 +181,35 @@ describe("stale-on-error", () => {
     );
   });
 });
+
+describe("getUpstreamEventCount", () => {
+  it("counts events outside tracked rooms so quiet days are not 'no data'", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) =>
+        response(
+          dayOf(url) === DAY1_KEY
+            ? [
+                event({
+                  rooms: [{ roomName: "Classroom 2", building: "" }],
+                  room_raw: "Classroom 2",
+                }),
+              ]
+            : []
+        )
+      )
+    );
+
+    expect(fetcher.getUpstreamEventCount(DAY1)).toBeNull();
+
+    const organized = await fetcher.fetchScheduleForDate(DAY1);
+    const placed = Object.values(organized)
+      .flatMap((rooms) => Object.values(rooms))
+      .flat();
+    expect(placed).toHaveLength(0);
+    expect(fetcher.getUpstreamEventCount(DAY1)).toBe(1);
+
+    await fetcher.fetchScheduleForDate(DAY2);
+    expect(fetcher.getUpstreamEventCount(DAY2)).toBe(0);
+  });
+});

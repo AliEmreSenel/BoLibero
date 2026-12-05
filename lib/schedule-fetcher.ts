@@ -229,6 +229,16 @@ class ScheduleFetcher {
     }
   }
 
+  /**
+   * How many events the upstream returned for a date campus-wide, before
+   * filtering to tracked rooms. Zero means the scrape came back empty; a
+   * positive count with no events in tracked rooms is a quiet day (weekends,
+   * holidays) where every tracked room really is free. Null until fetched.
+   */
+  getUpstreamEventCount(date: Date): number | null {
+    return this.dayCache.get(this.formatDateKey(date))?.events.length ?? null;
+  }
+
   // Get free time slots for a room considering building hours.
   getFreeTimeSlots(
     building: string,
